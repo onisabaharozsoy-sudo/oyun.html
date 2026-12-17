@@ -1,0 +1,120 @@
+<html>
+
+<head>
+    
+    <title>Mini Runner Ödevi</title>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; color: white; font-family: Arial; }
+        canvas { border: 2px solid #fff; background-color: #87CEEB; } /* Gökyüzü mavisi */
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Oyun Değişkenleri
+        let score = 0;
+        let gameSpeed = 5;
+        let isGameOver = false;
+
+        // Karakter Özellikleri
+        const player = {
+            x: 50,
+            y: 300,
+            width: 40,
+            height: 40,
+            color: "red",
+            dy: 0,         // Dikey hız
+            jumpForce: 12, // Zıplama gücü
+            gravity: 0.6,  // Yerçekimi
+            grounded: false
+        };
+
+        // Engeller Dizisi
+        const obstacles = [];
+
+        // Klavye Kontrolü
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space" && player.grounded) {
+                player.dy = -player.jumpForce;
+                player.grounded = false;
+            }
+        });
+
+        function spawnObstacle() {
+            let size = Math.random() * (60 - 20) + 20;
+            obstacles.push({
+                x: canvas.width,
+                y: canvas.height - size,
+                width: size,
+                height: size,
+                color: "green"
+            });
+        }
+
+        // Her 1.5 saniyede bir engel çıkar
+        let obstacleTimer = 0;
+
+        function update() {
+            if (isGameOver) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Yerçekimi Uygulama
+            player.dy += player.gravity;
+            player.y += player.dy;
+
+            // Yere Çarpma Kontrolü
+            if (player.y + player.height > canvas.height) {
+                player.y = canvas.height - player.height;
+                player.dy = 0;
+                player.grounded = true;
+            }
+
+            // Karakteri Çiz
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Engelleri Yönet
+            obstacleTimer++;
+            if (obstacleTimer % 100 === 0) spawnObstacle();
+
+            obstacles.forEach((obs, index) => {
+                obs.x -= gameSpeed;
+                ctx.fillStyle = obs.color;
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                // Çarpışma Kontrolü (Hitbox)
+                if (
+                    player.x < obs.x + obs.width &&
+                    player.x + player.width > obs.x &&
+                    player.y < obs.y + obs.height &&
+                    player.y + player.height > obs.y
+                ) {
+                    isGameOver = true;
+                    alert("Oyun Bitti! Puanın: " + Math.floor(score));
+                    location.reload(); // Sayfayı yenile
+                }
+
+                // Ekrandan çıkan engelleri sil
+                if (obs.x + obs.width < 0) {
+                    obstacles.splice(index, 1);
+                    score += 10;
+                }
+            });
+
+            // Puanı Yazdır
+            ctx.fillStyle = "black";
+            ctx.font = "20px Arial";
+            ctx.fillText("Puan: " + score, 20, 30);
+
+            requestAnimationFrame(update);
+        }
+
+        update();
+    </script>
+</body>
+</html>
